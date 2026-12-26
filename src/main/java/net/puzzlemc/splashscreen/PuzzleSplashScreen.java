@@ -5,8 +5,12 @@ import eu.midnightdust.lib.util.MidnightColorUtil;
 import eu.midnightdust.lib.util.PlatformFunctions;
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+//? if >= 26.4 {
+import net.minecraft.client.renderer.texture.TextureProvider2d;
+//?} else {
+/*import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.ReloadableTexture;
+*///?}
 import net.minecraft.client.resources.metadata.texture.TextureMetadataSection;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
@@ -27,11 +31,16 @@ import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
-//? if >= 26.3 {
+//? if >= 26.4 {
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant;
+//?} else if >= 26.3 {
+/*import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-//?} else if >= 26.2 {
+*///?} else if >= 26.2 {
 //import com.mojang.blaze3d.platform.BlendFactor;
 //import com.mojang.blaze3d.pipeline.RenderPipeline;
 //import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -85,8 +94,11 @@ public class PuzzleSplashScreen {
     public static Path BACKGROUND_TEXTURE = Paths.get(CONFIG_PATH + "/splash_background.png");
     private static Minecraft client = Minecraft.getInstance();
     private static boolean keepBackground = false;
-    //? if >= 1.21.5
-    public static RenderPipeline CUSTOM_LOGO_PIPELINE;
+    //? if >= 26.4 {
+    public static GuiPipeline CUSTOM_LOGO_PIPELINE;
+    //?} else if >= 1.21.5 {
+    /*public static RenderPipeline CUSTOM_LOGO_PIPELINE;
+    *///?}
     //? if = 1.21.5 || = 1.21.4
     /*public static RenderType CUSTOM_LOGO_LAYER;*/
 
@@ -129,18 +141,23 @@ public class PuzzleSplashScreen {
                 }
             }
 
-            var CUSTOM_LOGO_PIPELINE_BUILDER = RenderPipeline.builder(RenderPipelinesAccessor.getGUI_TEXTURED_SNIPPET())
+            //? if >= 26.4 {
+            ColorTargetState logoTargetState = blendFunction != null ? new ColorTargetState(blendFunction) : new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL);
+            CUSTOM_LOGO_PIPELINE = GuiPipeline.of(new GuiRenderPipelineVariant("puzzle_mojang_logo", true, logoTargetState));
+            //?} else {
+            /*var CUSTOM_LOGO_PIPELINE_BUILDER = RenderPipeline.builder(RenderPipelinesAccessor.getGUI_TEXTURED_SNIPPET())
                 .withLocation("pipeline/mojang_logo_puzzle")
             //? if >= 26.1 {
                 .withDepthStencilState(Optional.empty());
             CUSTOM_LOGO_PIPELINE_BUILDER = blendFunction != null ? CUSTOM_LOGO_PIPELINE_BUILDER.withColorTargetState(new ColorTargetState(blendFunction)) : CUSTOM_LOGO_PIPELINE_BUILDER;
             //?} else {
             
-                /*.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                /^.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
                 .withDepthWrite(false);
             CUSTOM_LOGO_PIPELINE_BUILDER = blendFunction != null ? CUSTOM_LOGO_PIPELINE_BUILDER.withBlend(blendFunction) : CUSTOM_LOGO_PIPELINE_BUILDER.withoutBlend();
-            *///?}
+            ^///?}
             CUSTOM_LOGO_PIPELINE = CUSTOM_LOGO_PIPELINE_BUILDER.build();
+            *///?}
             //?}
 
             //? if = 1.21.5 {
@@ -188,8 +205,13 @@ public class PuzzleSplashScreen {
             client = Minecraft.getInstance();
             if (PuzzleConfig.resourcepackSplashScreen) {
                 PuzzleSplashScreen.resetColors();
-                client.getTextureManager()./*? if >= 1.21.4 {*/ registerAndLoad /*?} else {*//*register*//*?}*/(LOGO, new LogoTexture(LOGO));
-                client.getTextureManager()./*? if >= 1.21.4 {*/ registerAndLoad /*?} else {*//*register*//*?}*/(BACKGROUND, new LogoTexture(BACKGROUND));
+                //? if >= 26.4 {
+                client.getTextureManager().registerProvider(LOGO, new LogoTexture(LOGO));
+                client.getTextureManager().registerProvider(BACKGROUND, new LogoTexture(BACKGROUND));
+                //?} else {
+                /*client.getTextureManager()./^? if >= 1.21.4 {^/ registerAndLoad /^?} else {^//^register^//^?}^/(LOGO, new LogoTexture(LOGO));
+                client.getTextureManager()./^? if >= 1.21.4 {^/ registerAndLoad /^?} else {^//^register^//^?}^/(BACKGROUND, new LogoTexture(BACKGROUND));
+                *///?}
 
                 manager.listResources("optifine", path -> path.getPath().contains("color.properties")).forEach((id, resource) -> {
                     try (InputStream stream = resource.open()) {
@@ -227,7 +249,11 @@ public class PuzzleSplashScreen {
                 manager.listResources("textures", path -> path.getPath().contains("mojangstudios.png")).forEach((id, resource) -> {
                     try (InputStream stream = resource.open()) {
                         Files.copy(stream, LOGO_TEXTURE, StandardCopyOption.REPLACE_EXISTING);
-                        client.getTextureManager()./*? if >= 1.21.4 {*/ registerAndLoad /*?} else {*//*register*//*?}*/(LOGO, new DynamicLogoTexture());
+                        //? if >= 26.4 {
+                        client.getTextureManager().registerProvider(LOGO, new DynamicLogoTexture());
+                        //?} else {
+                        /*client.getTextureManager()./^? if >= 1.21.4 {^/ registerAndLoad /^?} else {^//^register^//^?}^/(LOGO, new DynamicLogoTexture());
+                        *///?}
                         if (logoCount.get() > 0) PuzzleConfig.hasCustomSplashScreen = true;
                         logoCount.getAndIncrement();
                     } catch (Exception e) {
@@ -238,7 +264,12 @@ public class PuzzleSplashScreen {
                     try (InputStream stream = resource.open()) {
                         Files.copy(stream, BACKGROUND_TEXTURE, StandardCopyOption.REPLACE_EXISTING);
                         InputStream input = new FileInputStream(String.valueOf(PuzzleSplashScreen.BACKGROUND_TEXTURE));
-                        client.getTextureManager().register(BACKGROUND, new DynamicTexture(/*? if >= 1.21.5 {*/ () -> "splash_screen_background", /*?}*/ NativeImage.read(input)));
+                        //? if >= 26.4 {
+                        input.close();
+                        client.getTextureManager().registerProvider(BACKGROUND, new DynamicBackgroundTexture());
+                        //?} else {
+                        /*client.getTextureManager().register(BACKGROUND, new DynamicTexture(/^? if >= 1.21.5 {^/ () -> "splash_screen_background", /^?}^/ NativeImage.read(input)));
+                        *///?}
                         keepBackground = true;
                         PuzzleConfig.hasCustomSplashScreen = true;
                     } catch (Exception e) {
@@ -269,7 +300,51 @@ public class PuzzleSplashScreen {
     }
 
 
-    public static class LogoTexture extends ReloadableTexture {
+    //? if >= 26.4 {
+    public static class LogoTexture extends TextureProvider2d {
+        public LogoTexture(Identifier logo) {}
+
+        @Override
+        public @NotNull TextureContents prepareState(ResourceManager resourceManager, Identifier id) {
+            Minecraft client = Minecraft.getInstance();
+            VanillaPackResources defaultResourcePack = client.getVanillaPackResources();
+            try (InputStream input = Objects.requireNonNull(defaultResourcePack.fullResources().getResource(PackType.CLIENT_RESOURCES, LOGO)).get()) {
+                return new TextureContents(NativeImage.read(input), new TextureMetadataSection(true, true, MipmapStrategy.AUTO, 0));
+            } catch (IOException ex) {
+                return TextureContents.createMissing();
+            }
+        }
+    }
+
+    public static class DynamicLogoTexture extends TextureProvider2d {
+        @Override
+        public @NotNull TextureContents prepareState(ResourceManager resourceManager, Identifier id) {
+            try (InputStream input = new FileInputStream(String.valueOf(PuzzleSplashScreen.LOGO_TEXTURE))) {
+                return new TextureContents(NativeImage.read(input), new TextureMetadataSection(true, true, MipmapStrategy.AUTO, 0));
+            } catch (IOException e) {
+                LOGGER.error("Encountered an error during logo loading: ", e);
+                try {
+                    return TextureContents.load(resourceManager, LOGO);
+                } catch (IOException ex) {
+                    return TextureContents.createMissing();
+                }
+            }
+        }
+    }
+
+    public static class DynamicBackgroundTexture extends TextureProvider2d {
+        @Override
+        public @NotNull TextureContents prepareState(ResourceManager resourceManager, Identifier id) {
+            try (InputStream input = new FileInputStream(String.valueOf(PuzzleSplashScreen.BACKGROUND_TEXTURE))) {
+                return new TextureContents(NativeImage.read(input), new TextureMetadataSection(false, false, MipmapStrategy.AUTO, 0));
+            } catch (IOException e) {
+                LOGGER.error("Encountered an error during background loading: ", e);
+                return TextureContents.createMissing();
+            }
+        }
+    }
+    //?} else {
+    /*public static class LogoTexture extends ReloadableTexture {
         public LogoTexture(Identifier logo) {
             super(logo);
         }
@@ -280,9 +355,9 @@ public class PuzzleSplashScreen {
             VanillaPackResources defaultResourcePack = client.getVanillaPackResources();
             //~ if >= 26.3 'defaultResourcePack' -> 'defaultResourcePack.fullResources()'
             try (InputStream input = Objects.requireNonNull(defaultResourcePack.fullResources().getResource(PackType.CLIENT_RESOURCES, LOGO)).get()) {
-                return  /*? if >= 1.21.4 {*/ new TextureContents(NativeImage.read(input), new TextureMetadataSection(true, true /*? if >= 1.21.11 {*/, MipmapStrategy.AUTO, 0 /*?}*/)) /*?} else {*/ /*new TextureContents(new TextureMetadataSection(true, true), NativeImage.read(input))  *//*?}*/;
+                return  /^? if >= 1.21.4 {^/ new TextureContents(NativeImage.read(input), new TextureMetadataSection(true, true /^? if >= 1.21.11 {^/, MipmapStrategy.AUTO, 0 /^?}^/)) /^?} else {^/ /^new TextureContents(new TextureMetadataSection(true, true), NativeImage.read(input))  ^//^?}^/;
             } catch (IOException ex) {
-                return /*? if >= 1.21.4 {*/ TextureContents.createMissing() /*?} else {*/ /*new TextureContents(ex) *//*?}*/;
+                return /^? if >= 1.21.4 {^/ TextureContents.createMissing() /^?} else {^/ /^new TextureContents(ex) ^//^?}^/;
             }
         }
     }
@@ -294,7 +369,7 @@ public class PuzzleSplashScreen {
         @Override
         public @NotNull TextureContents loadContents(ResourceManager resourceManager) {
             try (InputStream input = new FileInputStream(String.valueOf(PuzzleSplashScreen.LOGO_TEXTURE))) {
-                return  /*? if >= 1.21.4 {*/ new TextureContents(NativeImage.read(input), new TextureMetadataSection(true, true/*? if >= 1.21.11 {*/, MipmapStrategy.AUTO, 0 /*?}*/)) /*?} else {*/ /*new TextureContents(new TextureMetadataSection(true, true), NativeImage.read(input))  *//*?}*/;
+                return  /^? if >= 1.21.4 {^/ new TextureContents(NativeImage.read(input), new TextureMetadataSection(true, true/^? if >= 1.21.11 {^/, MipmapStrategy.AUTO, 0 /^?}^/)) /^?} else {^/ /^new TextureContents(new TextureMetadataSection(true, true), NativeImage.read(input))  ^//^?}^/;
             } catch (IOException e) {
                 LOGGER.error("Encountered an error during logo loading: ", e);
                 //? if >= 1.21.4 {
@@ -304,9 +379,10 @@ public class PuzzleSplashScreen {
                     return TextureContents.createMissing();
                 }
                 //?} else {
-                /*return TextureContents.load(resourceManager, LOGO);
-                *///?}
+                /^return TextureContents.load(resourceManager, LOGO);
+                ^///?}
             }
         }
     }
+    *///?}
 }

@@ -6,7 +6,8 @@ import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.gui.screens.Overlay;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+//? if < 26.4
+//import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -15,6 +16,7 @@ import net.puzzlemc.splashscreen.PuzzleSplashScreen;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -24,9 +26,11 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.function.IntSupplier;
 
-//? if >= 26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-//?} else {
+//? if >= 26.4 {
+import net.minecraft.client.gui.GuiPipeline;
+//?} else if >= 26.3 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+*///?} else {
 //import com.mojang.blaze3d.pipeline.RenderPipeline;
 //?}
 
@@ -35,7 +39,8 @@ import net.minecraft.util.ARGB;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import net.minecraft.client.renderer.RenderPipelines;
+//? if < 26.4
+//import net.minecraft.client.renderer.RenderPipelines;
 //?} else if >= 1.21.4 {
 /*import net.minecraft.util.ARGB;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -64,6 +69,10 @@ public abstract class MixinSplashScreen extends Overlay {
     private static int replaceAlpha(int color, int alpha) {
         return 0;
     }
+    @Unique
+    private static float puzzle$clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
     //? if < 1.21.4
     /*@Shadow @Final static Identifier MOJANG_STUDIOS_LOGO_LOCATION;*/
 
@@ -76,13 +85,17 @@ public abstract class MixinSplashScreen extends Overlay {
         *///?}
         if (PuzzleConfig.resourcepackSplashScreen) {
             if (PuzzleSplashScreen.LOGO_TEXTURE.toFile().exists()) {
-                textureManager./*? if >= 1.21.4 {*/ registerAndLoad /*?} else {*//*register*//*?}*/(MOJANG_STUDIOS_LOGO_LOCATION, new PuzzleSplashScreen.DynamicLogoTexture());
+                textureManager./*? if >= 26.4 {*/ registerProvider /*?} else if >= 1.21.4 {*//*registerAndLoad*//*?} else {*//*register*//*?}*/(MOJANG_STUDIOS_LOGO_LOCATION, new PuzzleSplashScreen.DynamicLogoTexture());
             }
             if (PuzzleSplashScreen.BACKGROUND_TEXTURE.toFile().exists()) {
-                try {
+                //? if >= 26.4 {
+                textureManager.registerProvider(BACKGROUND, new PuzzleSplashScreen.DynamicBackgroundTexture());
+                //?} else {
+                /*try {
                     InputStream input = new FileInputStream(String.valueOf(PuzzleSplashScreen.BACKGROUND_TEXTURE));
-                    textureManager.register(BACKGROUND, new DynamicTexture(/*? if >= 1.21.5 {*/   () ->"splash_screen_background", /*?}*/ NativeImage.read(input)));
+                    textureManager.register(BACKGROUND, new DynamicTexture(/^? if >= 1.21.5 {^/   () ->"splash_screen_background", /^?}^/ NativeImage.read(input)));
                 } catch (IOException ignored) {}
+                *///?}
             }
         }
     }
@@ -94,10 +107,14 @@ public abstract class MixinSplashScreen extends Overlay {
     }
 
     //? if >= 1.21.8 {
-    //~ if >= 26.1 '"render"' -> '"extractRenderState"'
-    //~ if >= 26.3 'Lcom/mojang/blaze3d/pipeline/RenderPipeline' -> 'Lcom/mojang/renderpearl/api/pipeline/RenderPipeline'
+    //? if >= 26.4 {
+    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V"))
+    private void puzzle$modifyRenderLayer(GuiGraphicsExtractor context, GuiPipeline pipeline, Identifier sprite, int x, int y, float u, float v, int width, int height, int regionWidth, int regionHeight, int textureWidth, int textureHeight, int color, Operation<Void> original) {
+    //?} else {
+    /*//~ if >= 26.1 '"render"' -> '"extractRenderState"'
     @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V"))
     private void puzzle$modifyRenderLayer(GuiGraphicsExtractor context, RenderPipeline pipeline, Identifier sprite, int x, int y, float u, float v, int width, int height, int regionWidth, int regionHeight, int textureWidth, int textureHeight, int color, Operation<Void> original) {
+    *///?}
         if (PuzzleConfig.resourcepackSplashScreen)
             context.blit(PuzzleSplashScreen.CUSTOM_LOGO_PIPELINE, sprite, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, color);
         else context.blit(pipeline, sprite, x, y, u, v, width, height, textureWidth, textureHeight, color);
@@ -131,7 +148,11 @@ public abstract class MixinSplashScreen extends Overlay {
 
     //~ if >= 26.1 '"render"' -> '"extractRenderState"'
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;guiWidth()I", ordinal = 2))
-    private void puzzle$renderSplashBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    //? if >= 26.4 {
+    private void puzzle$renderSplashBackground(GuiGraphicsExtractor context, CallbackInfo ci) {
+    //?} else {
+    /*private void puzzle$renderSplashBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    *///?}
         if (Files.exists(PuzzleSplashScreen.BACKGROUND_TEXTURE) && PuzzleConfig.resourcepackSplashScreen) {
             int width = minecraft.getWindow().getGuiScaledWidth();
             int height = minecraft.getWindow().getGuiScaledHeight();
@@ -139,12 +160,16 @@ public abstract class MixinSplashScreen extends Overlay {
             float f = this.fadeOutStart > -1L ? (float)(l - this.fadeOutStart) / 1000.0F : -1.0F;
             float g = this.fadeInStart> -1L ? (float)(l - this.fadeInStart) / 500.0F : -1.0F;
             float s;
-            if (f >= 1.0F) s = 1.0F - Mth.clamp(f - 1.0F, 0.0F, 1.0F);
-            else if (fadeIn) s = Mth.clamp(g, 0.0F, 1.0F);
+            if (f >= 1.0F) s = 1.0F - puzzle$clamp(f - 1.0F, 0.0F, 1.0F);
+            else if (fadeIn) s = puzzle$clamp(g, 0.0F, 1.0F);
             else s = 1.0F;
 
             //? if >= 1.21.8 {
-            context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, 0, 0, width, height, width, height, ARGB.white(s));
+            //? if >= 26.4 {
+            context.blit(GuiPipeline.TEXTURED, BACKGROUND, 0, 0, 0, 0, width, height, width, height, ARGB.white(s));
+            //?} else {
+            /*context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, 0, 0, width, height, width, height, ARGB.white(s));
+            *///?}
             //?} else if >= 1.21.4 {
             /*context.blit(RenderType::guiTextured, BACKGROUND, 0, 0, 0, 0, width, height, width, height, ARGB.white(s));
             *///?} else {
@@ -163,7 +188,7 @@ public abstract class MixinSplashScreen extends Overlay {
         if (!PuzzleConfig.resourcepackSplashScreen || PuzzleConfig.progressBarBackgroundColor == 15675965) return;
         long l = Util.getMillis();
         float f = this.fadeOutStart > -1L ? (float)(l - this.fadeOutStart) / 1000.0F : -1.0F;
-        int m = Mth.ceil((1.0F - Mth.clamp(f - 1.0F, 0.0F, 1.0F)) * 255.0F);
+        int m = Mth.ceil((1.0F - puzzle$clamp(f - 1.0F, 0.0F, 1.0F)) * 255.0F);
         context.fill(minX, minY, maxX, maxY, replaceAlpha(PuzzleConfig.progressBarBackgroundColor, m));
     }
 

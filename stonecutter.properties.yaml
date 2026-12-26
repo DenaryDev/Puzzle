@@ -63,10 +63,17 @@ deps:
 "26.3":
   mod.mc_releases:
     - "26.3"
-  mod.fabric_mc_range: ">=26.3"
-  mod.neoforge_mc_range: "[26.3,)"
+  mod.fabric_mc_range: ">=26.3 <26.4"
+  mod.neoforge_mc_range: "[26.3, 26.4)"
+"26.4":
+  deps.midnightlib_mc_version: "26.4"
+  mod.mc_releases:
+    - "26.4"
+    - "26.4.1"
+  mod.fabric_mc_range: ">=26.4"
+  mod.neoforge_mc_range: "[26.4,)"
 
-loomx.loom_version: "1.18-SNAPSHOT"
+loomx.loom_version: "1.20-SNAPSHOT"
 
 # Loader-specific dependencies
 fabric:deps: # https://fabricmc.net/develop/
@@ -98,6 +105,10 @@ fabric:deps: # https://fabricmc.net/develop/
   "26.3":
     fabric_api: 0.160.4+26.3
     modmenu: 21.0.0-beta.1
+  "26.4":
+    fabric_api: 0.170.1+26.4.1
+    modmenu: 22.0.0-rc.3
+    midnightlib: 1.10.1
 
 neoforge:deps: # https://neoforged.net/
   "1.21.1":
@@ -117,3 +128,6 @@ neoforge:deps: # https://neoforged.net/
   "26.3":
     neoforge_loader: 26.3.0.0-beta
     midnightlib: 1.9.3.1
+  "26.4":
+    neoforge_loader: 26.4.1.7-beta
+    midnightlib: 1.10.1

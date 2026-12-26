@@ -39,7 +39,8 @@ repositories {
 
 dependencies {
     // MidnightLib
-    val midnightlib = "eu.midnightdust:midnightlib:${property("deps.midnightlib")}+${sc.current.version}-neoforge"
+    val midnightlibMcVersion = sc.properties.getOrNull<String>("deps.midnightlib_mc_version") ?: sc.current.version
+    val midnightlib = "eu.midnightdust:midnightlib:${property("deps.midnightlib")}+$midnightlibMcVersion-neoforge"
     implementation(midnightlib) {
         exclude(group = "net.fabricmc.fabric-api")
         exclude(group = "com.terraformersmc")

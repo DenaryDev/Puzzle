@@ -1,8 +1,8 @@
 package net.puzzlemc.splashscreen.mixin;
 
-//? if >= 1.21.5 {
+//? if >= 1.21.5 && < 26.4 {
 
-//? if >= 26.3 {
+/*//? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //?} else {
 //import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -18,11 +18,11 @@ public interface RenderPipelinesAccessor {
         return null;
     }
 }
-//?} else {
+*///?} else {
 
-/*import eu.midnightdust.core.MidnightLib;
+import eu.midnightdust.core.MidnightLib;
 import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(MidnightLib.class)
 public interface RenderPipelinesAccessor {} // TODO: Properly disable this mixin when on 1.21.1 and lower
-*///?}
+//?}

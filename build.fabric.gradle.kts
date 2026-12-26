@@ -53,7 +53,8 @@ dependencies {
     loomx.applyMojangMappings()
 
     // MidnightLib
-    val midnightlib = "eu.midnightdust:midnightlib:${property("deps.midnightlib")}+${sc.current.version}-fabric"
+    val midnightlibMcVersion = sc.properties.getOrNull<String>("deps.midnightlib_mc_version") ?: sc.current.version
+    val midnightlib = "eu.midnightdust:midnightlib:${property("deps.midnightlib")}+$midnightlibMcVersion-fabric"
     modImplementation(midnightlib) {
         exclude(group = "net.fabricmc.fabric-api")
         exclude(group = "com.terraformersmc")
